@@ -1,0 +1,77 @@
+import { Router } from 'express';
+import Stripe from 'stripe';
+import User from '../models/User.js';
+import { protect } from '../middleware/auth.js';
+
+const router = Router();
+const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
+
+router.post('/create-checkout-session', protect, async (req, res) => {
+  try {
+    const session = await stripe.checkout.sessions.create({
+      mode: 'subscription',
+      payment_method_types: ['card'],
+      line_items: [{
+        price: process.env.STRIPE_PRICE_ID,
+        quantity: 1,
+      }],
+      client_reference_id: req.user._id.toString(),
+      customer_email: req.user.email,
+      success_url: `${req.headers.origin}/dashboard?billing=success`,
+      cancel_url: `${req.headers.origin}/dashboard/billing`,
+    });
+
+    res.json({ url: session.url });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+router.get('/portal', protect, async (req, res) => {
+  try {
+    if (!req.user.stripeCustomerId) {
+      return res.status(400).json({ error: 'No customer ID' });
+    }
+    const session = await stripe.billingPortal.sessions.create({
+      customer: req.user.stripeCustomerId,
+      return_url: `${req.headers.origin}/dashboard/billing`,
+    });
+    res.json({ url: session.url });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+export async function handleWebhook(req, res) {
+  const sig = req.headers['stripe-signature'];
+  let event;
+  try {
+    event = stripe.webhooks.constructEvent(req.body, sig, process.env.STRIPE_WEBHOOK_SECRET);
+  } catch (err) {
+    return res.status(400).json({ error: `Webhook Error: ${err.message}` });
+  }
+
+  if (event.type === 'checkout.session.completed') {
+    const session = event.data.object;
+    const user = await User.findById(session.client_reference_id);
+    if (user) {
+      user.subscriptionActive = true;
+      user.stripeCustomerId = session.customer;
+      user.stripeSubscriptionId = session.subscription;
+      await user.save();
+    }
+  }
+
+  if (event.type === 'customer.subscription.deleted') {
+    const subscription = event.data.object;
+    const user = await User.findOne({ stripeSubscriptionId: subscription.id });
+    if (user) {
+      user.subscriptionActive = false;
+      await user.save();
+    }
+  }
+
+  res.json({ received: true });
+}
+
+export default router;
