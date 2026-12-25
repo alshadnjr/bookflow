@@ -19,6 +19,7 @@ services:
     environment:
       PORT: "5001"
       MONGODB_URI: mongodb://mongo:27017/bookflow
+      # Keep 1 so nginx-proxied requests are rate-limited per client IP; port 5001 is bound to 127.0.0.1 for local use only
       TRUST_PROXY: ${TRUST_PROXY:-1}
       JWT_SECRET: ${JWT_SECRET:-dev-only-change-this-secret}
       JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-7d}
@@ -30,7 +31,8 @@ services:
       STRIPE_PRICE_ID: ${STRIPE_PRICE_ID:-price_placeholder}
       FROM_EMAIL: ${FROM_EMAIL:-noreply@bookflow.app}
     ports:
-      - "5001:5001"
+      # Local-only binding so external clients cannot bypass nginx and spoof X-Forwarded-For
+      - "127.0.0.1:5001:5001"
 
   client:
     build: ./client

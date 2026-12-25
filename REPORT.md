@@ -15,7 +15,7 @@ Branch: `chore/pro-readme`
    - Replaced all `res.status(500).json({ error: err.message })` responses with generic `{ error: 'Internal server error' }` while logging details server-side, and added a global Express error handler.
    - Restricted CORS in `server/app.js` to origins listed in `CORS_ORIGINS` / `CLIENT_URL` (defaulting to `http://localhost:5173` and `http://127.0.0.1:5173`).
    - Added `express-rate-limit` on `/api/auth/login`, `/api/auth/signup` (`AUTH_RATE_LIMIT_MAX`, default 20/15min), and `/api/bookings/public` (`PUBLIC_BOOKING_RATE_LIMIT_MAX`, default 30/15min).
-   - Added configurable `TRUST_PROXY` support in `server/app.js` (default `false`; set to `1` in `docker-compose.yml`) so requests proxied through nginx are rate-limited per client IP instead of sharing the nginx container IP, while direct connections do not trust spoofed `X-Forwarded-For` headers.
+   - Added configurable `TRUST_PROXY` support in `server/app.js` (default `false`; kept at `1` in `docker-compose.yml` because nginx-proxied users share the proxy IP when `TRUST_PROXY` is `0`/`false`). Bound Docker Compose server port to `127.0.0.1:5001:5001` for local use only so external clients cannot bypass nginx and spoof `X-Forwarded-For`.
    - Removed all usage of `req.headers.origin` when creating Stripe Checkout and Billing Portal redirect URLs; redirect URLs now come from a validated `CLIENT_URL` environment variable (`server/routes/billing.js`).
    - Added `isValidObjectId` checks on `:id` routes in `services.js` and `bookings.js`.
 

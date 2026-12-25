@@ -6,9 +6,7 @@ Full-stack appointment booking web application for small businesses, built with 
 
 ## Demo
 
-[Watch demo video (demo/demo.mp4)](demo/demo.mp4)
-
-<video src="demo/demo.mp4" controls width="100%" preload="metadata"></video>
+[Watch demo video](demo/demo.mp4)
 
 60-second walkthrough recorded from the seeded local app at 1280x720 with mocked email and Stripe:
 - 0-10s: public booking page (`/book/demo-studio`)
@@ -42,7 +40,7 @@ docker compose exec server npm run seed
 Open:
 - App: `http://localhost:5173`
 - Public booking page: `http://localhost:5173/book/demo-studio`
-- Health check: `http://localhost:5001/api/health`
+- Health check (local use only, bound to `127.0.0.1`): `http://127.0.0.1:5001/api/health`
 
 Demo owner credentials created by the seed script:
 - Email: `demo@bookflow.local`
@@ -108,7 +106,7 @@ flowchart LR
 | `RATE_LIMIT_WINDOW_MS` | Rate limit window in milliseconds | `900000` |
 | `AUTH_RATE_LIMIT_MAX` | Max login/signup requests per window | `20` |
 | `PUBLIC_BOOKING_RATE_LIMIT_MAX` | Max public booking requests per window | `30` |
-| `TRUST_PROXY` | Express `trust proxy` setting (`1` behind a single nginx proxy) | `false` (`1` in Docker Compose) |
+| `TRUST_PROXY` | Express `trust proxy` setting (`1` behind a single nginx proxy; port `5001` in Docker Compose is bound to `127.0.0.1` for local use only) | `false` (`1` in Docker Compose) |
 | `EMAIL_TRANSPORT` | Set to `mock` to skip SMTP calls | empty |
 | `SMTP_HOST` | SMTP server host | `smtp.example.com` |
 | `SMTP_PORT` | SMTP server port | `587` |
