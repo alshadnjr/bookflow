@@ -14,7 +14,8 @@ router.get('/', async (req, res) => {
     }
     res.json({ availability });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    console.error('Get availability error:', err);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -39,7 +40,8 @@ router.put('/', async (req, res) => {
     await availability.save();
     res.json({ availability });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    console.error('Update availability error:', err);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -63,7 +65,8 @@ router.put('/overrides', async (req, res) => {
     await availability.save();
     res.json({ availability });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    console.error('Update availability override error:', err);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -76,7 +79,8 @@ router.delete('/overrides/:date', async (req, res) => {
     await availability.save();
     res.json({ availability });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    console.error('Delete availability override error:', err);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 

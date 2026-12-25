@@ -1,33 +1,9 @@
 import 'dotenv/config';
-import express, { raw } from 'express';
-import cors from 'cors';
 import mongoose from 'mongoose';
-
-import authRoutes from './routes/auth.js';
-import serviceRoutes from './routes/services.js';
-import availabilityRoutes from './routes/availability.js';
-import bookingRoutes from './routes/bookings.js';
-import billingRoutes, { handleWebhook } from './routes/billing.js';
-
-const app = express();
-
-app.use(cors());
-
-app.post('/api/billing/webhook', raw({ type: 'application/json' }), handleWebhook);
-
-app.use(express.json());
-
-app.use('/api/auth', authRoutes);
-app.use('/api/services', serviceRoutes);
-app.use('/api/availability', availabilityRoutes);
-app.use('/api/bookings', bookingRoutes);
-app.use('/api/billing', billingRoutes);
-
-app.get('/api/health', (req, res) => {
-  res.json({ status: 'ok' });
-});
+import { createApp } from './app.js';
 
 const PORT = process.env.PORT || 5001;
+const app = createApp();
 
 mongoose.connect(process.env.MONGODB_URI)
   .then(() => {

@@ -46,7 +46,10 @@ const bookingSchema = new mongoose.Schema({
   },
 }, { timestamps: true });
 
-bookingSchema.index({ owner: 1, date: 1, startTime: 1 });
+bookingSchema.index(
+  { owner: 1, date: 1, startTime: 1 },
+  { unique: true, partialFilterExpression: { status: 'confirmed' } }
+);
 bookingSchema.index({ owner: 1, status: 1 });
 
 export default mongoose.model('Booking', bookingSchema);
