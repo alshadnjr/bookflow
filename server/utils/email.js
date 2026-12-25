@@ -4,17 +4,27 @@ let transporter = null;
 
 function getTransporter() {
   if (!transporter) {
-    transporter = nodemailer.createTransport({
-      host: process.env.SMTP_HOST,
-      port: parseInt(process.env.SMTP_PORT || '587'),
-      secure: false,
-      auth: {
-        user: process.env.SMTP_USER,
-        pass: process.env.SMTP_PASS,
-      },
-    });
+    if (process.env.EMAIL_TRANSPORT === 'mock') {
+      transporter = {
+        sendMail: async () => ({ messageId: 'mock-message-id' }),
+      };
+    } else {
+      transporter = nodemailer.createTransport({
+        host: process.env.SMTP_HOST,
+        port: parseInt(process.env.SMTP_PORT || '587', 10),
+        secure: false,
+        auth: {
+          user: process.env.SMTP_USER,
+          pass: process.env.SMTP_PASS,
+        },
+      });
+    }
   }
   return transporter;
+}
+
+export function setTransporter(customTransporter) {
+  transporter = customTransporter;
 }
 
 export async function sendConfirmationToCustomer(booking, service, owner) {

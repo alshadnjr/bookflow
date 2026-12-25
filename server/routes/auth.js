@@ -39,7 +39,8 @@ router.post('/signup', async (req, res) => {
     if (err.code === 11000) {
       return res.status(409).json({ error: 'Email or slug already in use' });
     }
-    res.status(500).json({ error: err.message });
+    console.error('Signup error:', err);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -58,7 +59,8 @@ router.post('/login', async (req, res) => {
     const token = signToken(user);
     res.json({ token, user });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    console.error('Login error:', err);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
