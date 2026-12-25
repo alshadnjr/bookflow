@@ -6,6 +6,8 @@ Full-stack appointment booking web application for small businesses, built with 
 
 ## Demo
 
+![BookFlow demo: public booking flow, owner login, dashboard, services, and availability](demo/demo.gif)
+
 [Watch demo video](demo/demo.mp4)
 
 60-second walkthrough recorded from the seeded local app at 1280x720 with mocked email and Stripe:
