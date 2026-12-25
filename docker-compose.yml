@@ -19,6 +19,7 @@ services:
     environment:
       PORT: "5001"
       MONGODB_URI: mongodb://mongo:27017/bookflow
+      TRUST_PROXY: ${TRUST_PROXY:-1}
       JWT_SECRET: ${JWT_SECRET:-dev-only-change-this-secret}
       JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-7d}
       CLIENT_URL: ${CLIENT_URL:-http://localhost:5173}

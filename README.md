@@ -1,18 +1,34 @@
 # BookFlow
 
-BookFlow is a full-stack appointment booking web application built with React, Vite, Tailwind CSS, Express, and MongoDB (Mongoose).
+Full-stack appointment booking web application for small businesses, built with React, Vite, Express, and MongoDB.
 
-## What It Includes
+[![CI](https://github.com/alshadnjr/bookflow/actions/workflows/ci.yml/badge.svg)](https://github.com/alshadnjr/bookflow/actions/workflows/ci.yml)
 
-- **Business Owner Auth:** Email/password signup and login using bcrypt hashing and JWT bearer tokens.
-- **Dashboard & Management:** Manage services (name, duration, price, description), weekly availability and date overrides, and view or cancel bookings.
-- **Public Booking Flow:** Customer-facing booking page at `/book/:slug` with service selection, available slot lookup, and booking confirmation.
-- **Booking Validation & Concurrency Protection:** Rejects invalid inputs, past dates/times, dates outside weekly availability, and unavailable override dates. Uses a per-`(owner, date)` MongoDB lock (`BookingLock`) plus a partial unique index on confirmed bookings to prevent double bookings and overlapping concurrent bookings.
-- **Billing Integration (Stripe):** Checkout session, customer portal, and webhook routes in `server/routes/billing.js` using a server-configured `CLIENT_URL` for redirect URLs (never derived from the `Origin` header).
-- **Email Notifications (Nodemailer):** Confirmation and owner notification helpers in `server/utils/email.js`, with `EMAIL_TRANSPORT=mock` supported for local development and CI.
-- **Security Hardening:** Generic `500` error responses, explicit CORS origin allowlist, and rate limiting on `/api/auth/login`, `/api/auth/signup`, and `/api/bookings/public`.
+## Demo
 
-## Quick Start with Docker Compose
+[Watch demo video (demo/demo.mp4)](demo/demo.mp4)
+
+<video src="demo/demo.mp4" controls width="100%" preload="metadata"></video>
+
+60-second walkthrough recorded from the seeded local app at 1280x720 with mocked email and Stripe:
+- 0-10s: public booking page (`/book/demo-studio`)
+- 10-30s: service, date, and time selection, customer details, and booking confirmation
+- 30-45s: owner login and dashboard showing the created booking
+- 45-60s: services and weekly availability management
+
+## Features
+
+- **Owner authentication:** Email/password signup and login with bcrypt hashing and JWT bearer tokens.
+- **Dashboard management:** Create, edit, and delete services; configure weekly availability hours and date overrides; view and cancel bookings.
+- **Public booking page:** Customer booking flow at `/book/:slug` with service selection, available slot lookup, and confirmation.
+- **Booking validation and concurrency safety:** Validates ObjectIds, calendar dates (`YYYY-MM-DD`), 24-hour times (`HH:MM`), email format, owner-timezone past-date checks, weekly availability, and override dates. Uses an atomic per-`(owner, date)` MongoDB lease lock (`BookingLock`) plus a partial unique index on confirmed bookings to prevent double and overlapping concurrent bookings.
+- **Billing integration (Stripe):** Checkout session, billing portal, and webhook routes in `server/routes/billing.js` using a server-configured `CLIENT_URL` for redirect URLs (never derived from the `Origin` header).
+- **Email notifications (Nodemailer):** Confirmation and owner notification helpers in `server/utils/email.js`, with `EMAIL_TRANSPORT=mock` for local development and CI.
+- **Security hardening:** Generic `500` error responses, explicit CORS origin allowlist, rate limiting on `/api/auth/login`, `/api/auth/signup`, and `/api/bookings/public`, and configurable `TRUST_PROXY` so rate limiting behind nginx uses each client IP instead of one shared proxy IP.
+
+## Quick Start
+
+### With Docker Compose (recommended)
 
 From a fresh clone:
 
@@ -20,40 +36,28 @@ From a fresh clone:
 git clone https://github.com/alshadnjr/bookflow.git
 cd bookflow
 docker compose up --build -d
-```
-
-Seed the demo business (`demo@bookflow.local` / `demo1234`, slug `demo-studio`):
-
-```bash
 docker compose exec server npm run seed
 ```
 
 Open:
-
 - App: `http://localhost:5173`
 - Public booking page: `http://localhost:5173/book/demo-studio`
 - Health check: `http://localhost:5001/api/health`
 
-Stop and remove containers:
+Demo owner credentials created by the seed script:
+- Email: `demo@bookflow.local`
+- Password: `demo1234`
+- Slug: `demo-studio`
+
+Stop containers:
 
 ```bash
 docker compose down
 ```
 
-To also remove the MongoDB volume:
+### Without Docker
 
-```bash
-docker compose down -v
-```
-
-## Local Development (Without Docker)
-
-### Prerequisites
-
-- Node.js 22+
-- MongoDB 7+ running locally on `127.0.0.1:27017`
-
-### Setup
+Prerequisites: Node.js 22+ and MongoDB 7+ running on `127.0.0.1:27017`.
 
 ```bash
 git clone https://github.com/alshadnjr/bookflow.git
@@ -61,43 +65,61 @@ cd bookflow
 npm install
 npm run install:all
 cp server/.env.example server/.env
-```
-
-Edit `server/.env` as needed (for local testing without SMTP, set `EMAIL_TRANSPORT=mock`).
-
-Seed the demo business:
-
-```bash
 npm run seed
-```
-
-Start server and client together:
-
-```bash
 npm run dev
 ```
 
-- Client: `http://localhost:5173`
-- Server: `http://localhost:5001`
+Set `EMAIL_TRANSPORT=mock` in `server/.env` if you do not have SMTP credentials configured.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  Browser["Browser"] -->|HTTP :5173| Nginx["Client (React + Vite / Nginx)"]
+  Nginx -->|/api/* + X-Forwarded-For| API["Express API (:5001)"]
+  API --> Auth["Auth / JWT + Rate Limit"]
+  API --> Bookings["Bookings + BookingLock"]
+  API --> Billing["Stripe Billing Routes"]
+  API --> Email["Email Utility (SMTP / Mock)"]
+  Auth --> Mongo[("MongoDB 7")]
+  Bookings --> Mongo
+  Billing -.->|Webhook / Checkout| Stripe["Stripe API"]
+  Email -.->|Optional SMTP| SMTP["SMTP Server"]
+```
+
+## Tech Stack
+
+- **Frontend:** React 18, Vite 5, Tailwind CSS 3, React Router 6, Axios
+- **Backend:** Node.js, Express 4, Mongoose 8, bcrypt, jsonwebtoken, express-rate-limit, cors, dotenv
+- **Integrations:** Stripe SDK, Nodemailer
+- **Database:** MongoDB 7
+- **Testing & Tooling:** `node:test`, Supertest, Playwright, ESLint 9/10, Docker Compose, GitHub Actions
 
 ## Environment Variables (`server/.env`)
 
 | Variable | Description | Default / Example |
 | --- | --- | --- |
-| `PORT` | Server port | `5001` |
+| `PORT` | Express server port | `5001` |
 | `MONGODB_URI` | MongoDB connection string | `mongodb://localhost:27017/bookflow` |
-| `JWT_SECRET` | Secret used to sign JWT tokens | `change_this_to_a_random_secret` |
-| `JWT_EXPIRES_IN` | JWT lifetime | `7d` |
+| `JWT_SECRET` | Secret for signing JWT tokens | `change_this_to_a_random_secret` |
+| `JWT_EXPIRES_IN` | JWT expiration duration | `7d` |
 | `CLIENT_URL` | Base URL for Stripe redirect URLs | `http://localhost:5173` |
 | `CORS_ORIGINS` | Comma-separated allowed CORS origins | `http://localhost:5173,http://127.0.0.1:5173` |
 | `RATE_LIMIT_WINDOW_MS` | Rate limit window in milliseconds | `900000` |
-| `AUTH_RATE_LIMIT_MAX` | Max auth login/signup requests per window | `20` |
+| `AUTH_RATE_LIMIT_MAX` | Max login/signup requests per window | `20` |
 | `PUBLIC_BOOKING_RATE_LIMIT_MAX` | Max public booking requests per window | `30` |
-| `EMAIL_TRANSPORT` | Set to `mock` to disable real SMTP calls | *(empty)* |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `FROM_EMAIL` | SMTP settings for Nodemailer | see `server/.env.example` |
-| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_ID` | Stripe credentials | see `server/.env.example` |
+| `TRUST_PROXY` | Express `trust proxy` setting (`1` behind a single nginx proxy) | `false` (`1` in Docker Compose) |
+| `EMAIL_TRANSPORT` | Set to `mock` to skip SMTP calls | empty |
+| `SMTP_HOST` | SMTP server host | `smtp.example.com` |
+| `SMTP_PORT` | SMTP server port | `587` |
+| `SMTP_USER` | SMTP username | `your@email.com` |
+| `SMTP_PASS` | SMTP password | `your_password` |
+| `FROM_EMAIL` | Sender address for outgoing mail | `noreply@bookflow.app` |
+| `STRIPE_SECRET_KEY` | Stripe secret key | `sk_test_placeholder` |
+| `STRIPE_WEBHOOK_SECRET` | Stripe webhook signing secret | `whsec_placeholder` |
+| `STRIPE_PRICE_ID` | Stripe subscription price ID | `price_placeholder` |
 
-## Testing & Linting
+## Tests
 
 With MongoDB running on `127.0.0.1:27017`:
 
@@ -107,7 +129,7 @@ npm test
 npm run build
 ```
 
-For Playwright end-to-end tests:
+Playwright end-to-end checks:
 
 ```bash
 npx playwright install chromium
@@ -116,15 +138,30 @@ npm run seed
 npm run test:e2e
 ```
 
-## CI
+CI (`.github/workflows/ci.yml`) runs lint, server tests, client production build, database seeding, and Playwright checks against a `mongo:7` service container with `EMAIL_TRANSPORT=mock` and mocked Stripe checkout routes.
 
-GitHub Actions (`.github/workflows/ci.yml`) runs against a `mongo:7` service container:
+## Limitations
 
-1. `npm ci` in root, `server`, and `client`
-2. ESLint on `server` and `client`
-3. Server integration & concurrency tests (`node --test`)
-4. Client Vite production build
-5. Seed script + Playwright end-to-end checks (with `EMAIL_TRANSPORT=mock` and mocked Stripe checkout)
+From `REPORT.md`:
+
+- **Remaining `npm audit` vulnerabilities (without `--force`):**
+  - Root (`/`): 0 vulnerabilities after `npm audit fix`.
+  - `server/`: 7 vulnerabilities (2 moderate, 2 high, 3 critical) affecting `@mapbox/node-pre-gyp`, `tar`, `express`, `qs`, `mongodb`, `mongoose` (breaking upgrade to `mongoose@9.13.6`), and `nodemailer` (breaking upgrade to `nodemailer@11.2.0`).
+  - `client/`: 4 vulnerabilities (2 moderate, 1 high, 1 critical) affecting `esbuild`, `vite` (breaking upgrade to `vite@8.4.6`), `react-router`, and `react-router-dom` (breaking upgrade to `react-router-dom@7.18.8`).
+- **Unverified external integrations:** Live Stripe API/CLI checkout, portal, and webhook flows and live SMTP delivery have not been tested against real credentials.
+- **Production deployment hardening:** TLS termination, blocking direct external access to port `5001` when running behind nginx, matching `TRUST_PROXY` to the real proxy hop count, JWT secret rotation, and multi-replica lock contention load testing have not been verified.
+- **Single-instance concurrency test:** `BookingLock` was verified against one local MongoDB instance (10 concurrent identical and 4 overlapping requests), not across multiple server replicas.
+
+## Roadmap
+
+- Upgrade `mongoose`, `nodemailer`, `vite`, and `react-router-dom` across breaking major versions in dedicated PRs to clear remaining `npm audit` advisories.
+- Verify Stripe Checkout, Billing Portal, and webhook flows with Stripe test mode / CLI.
+- Verify SMTP delivery against a real or sandbox SMTP provider.
+- Add production deployment guidance restricting direct network access to the Express port behind a reverse proxy.
+
+## Author
+
+- [@alshadnjr](https://github.com/alshadnjr)
 
 ## License
 

@@ -146,4 +146,44 @@ describe('Security hardening', () => {
     }
     assert.ok(statuses.includes(429), `Expected 429 in ${JSON.stringify(statuses)}`);
   });
+
+  it('uses separate rate-limit buckets per client IP when TRUST_PROXY=1 behind nginx', async () => {
+    const prev = process.env.TRUST_PROXY;
+    process.env.TRUST_PROXY = '1';
+    const proxyApp = createApp();
+    process.env.TRUST_PROXY = prev;
+
+    const ipA = '203.0.113.10';
+    const ipB = '203.0.113.20';
+
+    const statusesA = [];
+    for (let i = 0; i < 4; i++) {
+      const res = await request(proxyApp)
+        .get('/api/bookings/public/sec-studio')
+        .set('X-Forwarded-For', ipA);
+      statusesA.push(res.status);
+    }
+    assert.equal(statusesA[3], 429, `Expected IP A to be rate limited, got ${JSON.stringify(statusesA)}`);
+
+    const resB = await request(proxyApp)
+      .get('/api/bookings/public/sec-studio')
+      .set('X-Forwarded-For', ipB);
+    assert.equal(resB.status, 200, 'Expected IP B not to share IP A rate-limit bucket');
+  });
+
+  it('does not trust spoofed X-Forwarded-For when TRUST_PROXY is disabled', async () => {
+    const prev = process.env.TRUST_PROXY;
+    delete process.env.TRUST_PROXY;
+    const directApp = createApp();
+    process.env.TRUST_PROXY = prev;
+
+    const statuses = [];
+    for (let i = 0; i < 4; i++) {
+      const res = await request(directApp)
+        .get('/api/bookings/public/sec-studio')
+        .set('X-Forwarded-For', `198.51.100.${i + 1}`);
+      statuses.push(res.status);
+    }
+    assert.equal(statuses[3], 429, `Expected spoofed X-Forwarded-For to share bucket, got ${JSON.stringify(statuses)}`);
+  });
 });

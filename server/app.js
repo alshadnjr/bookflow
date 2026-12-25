@@ -20,9 +20,21 @@ function getAllowedOrigins() {
   return ['http://localhost:5173', 'http://127.0.0.1:5173'];
 }
 
+function getTrustProxySetting() {
+  const value = process.env.TRUST_PROXY;
+  if (!value || value === 'false' || value === '0') return false;
+  if (/^\d+$/.test(value)) return parseInt(value, 10);
+  if (value.includes(',')) return value.split(',').map((v) => v.trim()).filter(Boolean);
+  return value;
+}
+
 export function createApp() {
   const app = express();
   const allowedOrigins = getAllowedOrigins();
+  const trustProxy = getTrustProxySetting();
+  if (trustProxy !== false) {
+    app.set('trust proxy', trustProxy);
+  }
 
   app.use(
     cors({
