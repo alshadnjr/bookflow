@@ -44,6 +44,15 @@ const bookingSchema = new mongoose.Schema({
     enum: ['confirmed', 'cancelled'],
     default: 'confirmed',
   },
+  rescheduleCount: {
+    type: Number,
+    default: 0,
+  },
+  // SHA-256 of the customer's private link token; never returned by queries
+  manageTokenHash: {
+    type: String,
+    select: false,
+  },
 }, { timestamps: true });
 
 bookingSchema.index(
@@ -51,5 +60,6 @@ bookingSchema.index(
   { unique: true, partialFilterExpression: { status: 'confirmed' } }
 );
 bookingSchema.index({ owner: 1, status: 1 });
+bookingSchema.index({ manageTokenHash: 1 }, { unique: true, sparse: true });
 
 export default mongoose.model('Booking', bookingSchema);

@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import api from '../api/client';
+import SlotPicker from '../components/SlotPicker';
+import { formatDate, todayIn } from '../utils/dates';
 
 const STEPS = ['service', 'time', 'details', 'done'];
 
@@ -17,6 +19,7 @@ export default function PublicBooking() {
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [bookingDone, setBookingDone] = useState(false);
+  const [manageToken, setManageToken] = useState('');
 
   useEffect(() => {
     api.get(`/bookings/public/${slug}`).then(({ data }) => {
@@ -40,12 +43,13 @@ export default function PublicBooking() {
     setError('');
     setSubmitting(true);
     try {
-      await api.post(`/bookings/public/${slug}`, {
+      const { data } = await api.post(`/bookings/public/${slug}`, {
         serviceId: selectedService._id,
         date: selectedDate,
         startTime: selectedSlot,
         ...form,
       });
+      setManageToken(data.manageToken);
       setStep(4);
       setBookingDone(true);
     } catch (err) {
@@ -74,7 +78,7 @@ export default function PublicBooking() {
     );
   }
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayIn(business.timezone);
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -133,22 +137,9 @@ export default function PublicBooking() {
               />
               {selectedDate && slots.length > 0 && (
                 <div>
-                  <h3 className="text-sm font-medium text-gray-700 mb-2">Available times</h3>
-                  <div className="grid grid-cols-3 gap-2">
-                    {slots.map((s) => (
-                      <button
-                        key={s.time}
-                        onClick={() => setSelectedSlot(s.time)}
-                        className={`p-2 rounded-lg text-sm font-medium border transition-colors ${
-                          selectedSlot === s.time
-                            ? 'bg-blue-600 text-white border-blue-600'
-                            : 'border-gray-200 text-gray-700 hover:border-blue-300'
-                        }`}
-                      >
-                        {s.time}
-                      </button>
-                    ))}
-                  </div>
+                  <h3 className="text-sm font-medium text-gray-700 mb-1">Available times</h3>
+                  <p className="text-sm text-gray-600 mb-2">Business time ({business.timezone})</p>
+                  <SlotPicker slots={slots} selected={selectedSlot} onSelect={setSelectedSlot} />
                 </div>
               )}
               {selectedDate && slots.length === 0 && (
@@ -223,11 +214,25 @@ export default function PublicBooking() {
               </div>
               <h2 className="text-xl font-bold text-gray-900 mb-2">Booking confirmed!</h2>
               <p className="text-gray-500">
-                {selectedService?.name} on {selectedDate} at {selectedSlot}
+                {selectedService?.name} on {formatDate(selectedDate)} at {selectedSlot} ({business.timezone})
               </p>
               <p className="text-gray-500 text-sm mt-1">
-                A confirmation email has been sent to {form.customerEmail}.
+                A confirmation email is on its way to {form.customerEmail}.
               </p>
+              <div className="flex flex-wrap justify-center gap-2 mt-6">
+                <Link
+                  to={`/manage/${manageToken}`}
+                  className="inline-flex items-center min-h-11 px-4 rounded-lg text-sm font-medium bg-blue-600 text-white hover:bg-blue-700"
+                >
+                  Reschedule or cancel
+                </Link>
+                <a
+                  href={`/api/bookings/manage/${manageToken}/calendar.ics`}
+                  className="inline-flex items-center min-h-11 px-4 rounded-lg text-sm font-medium border border-gray-300 text-gray-700 hover:bg-gray-50"
+                >
+                  Add to calendar
+                </a>
+              </div>
             </div>
           )}
         </div>

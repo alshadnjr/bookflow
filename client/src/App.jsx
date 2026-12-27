@@ -10,6 +10,7 @@ import Availability from './pages/Availability';
 import Bookings from './pages/Bookings';
 import Billing from './pages/Billing';
 import PublicBooking from './pages/PublicBooking';
+import ManageBooking from './pages/ManageBooking';
 import NotFound from './pages/NotFound';
 
 export default function App() {
@@ -21,6 +22,7 @@ export default function App() {
           <Route path="/login" element={<Login />} />
           <Route path="/signup" element={<Signup />} />
           <Route path="/book/:slug" element={<PublicBooking />} />
+          <Route path="/manage/:token" element={<ManageBooking />} />
           <Route
             path="/dashboard"
             element={

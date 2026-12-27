@@ -69,3 +69,31 @@ Branch: `chore/pro-readme`
 4. **Reverse-proxy / production deployment:** HTTPS termination, blocking direct external access to port `5001` behind nginx (so clients cannot spoof `X-Forwarded-For` directly to Express), matching `TRUST_PROXY` to the production proxy hop count, production `JWT_SECRET` rotation, and production MongoDB Atlas / replica set configuration were **not** tested.
 5. **Concurrent booking lock under multi-node load:** The `BookingLock` mutex was verified against a single local MongoDB instance with 10 concurrent identical and 4 overlapping requests; it has **not** been load-tested across multiple server replicas or under high contention.
 6. **UI/Design changes:** No UI changes were made in this PR; therefore no `DESIGN.md` was required.
+
+---
+
+# Customer self-service links
+
+Branch: `feat/customer-self-service`
+
+## Changes
+
+- Private link per booking to view, reschedule, or cancel; `.ics` calendar download and email attachment.
+- Emails to both sides when a booking is rescheduled or cancelled by the customer, and to the customer when the owner cancels.
+- Fixed: customer names were placed in emails without HTML escaping.
+- Fixed: a non-text `customerEmail` returned 500 instead of 400.
+- Fixed: the earliest selectable date used UTC instead of the business timezone.
+- Moved slot, availability, and lock code into shared helpers so new bookings and rescheduling follow the same rules.
+
+## How it was checked
+
+- `server/tests/manage.test.js` and `server/tests/calendar.test.js` were pushed first and failed in CI, then the feature was added.
+- CI runs lint, server tests against MongoDB 7, the client build, and the Playwright flows.
+- The new page was viewed at 360px and 1280px wide with mocked API data.
+
+## Unverified
+
+- Real email delivery, and how each email app shows the calendar attachment.
+- Importing the calendar file into Google Calendar, Apple Calendar, or Outlook.
+- Behaviour with several server copies under load.
+- The demo video was recorded before this feature and does not show it.

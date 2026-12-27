@@ -21,10 +21,11 @@ Full-stack appointment booking web application for small businesses, built with 
 - **Owner authentication:** Email/password signup and login with bcrypt hashing and JWT bearer tokens.
 - **Dashboard management:** Create, edit, and delete services; configure weekly availability hours and date overrides; view and cancel bookings.
 - **Public booking page:** Customer booking flow at `/book/:slug` with service selection, available slot lookup, and confirmation.
+- **Customer self-service:** Each booking gets a private link (`/manage/:token`) to view, reschedule, or cancel it without an account, plus an `.ics` calendar file. Only a SHA-256 hash of the link token is stored, and rescheduling uses the same lock and overlap checks as a new booking.
 - **Booking validation and concurrency safety:** Validates ObjectIds, calendar dates (`YYYY-MM-DD`), 24-hour times (`HH:MM`), email format, owner-timezone past-date checks, weekly availability, and override dates. Uses an atomic per-`(owner, date)` MongoDB lease lock (`BookingLock`) plus a partial unique index on confirmed bookings to prevent double and overlapping concurrent bookings.
 - **Billing integration (Stripe):** Checkout session, billing portal, and webhook routes in `server/routes/billing.js` using a server-configured `CLIENT_URL` for redirect URLs (never derived from the `Origin` header).
-- **Email notifications (Nodemailer):** Confirmation and owner notification helpers in `server/utils/email.js`, with `EMAIL_TRANSPORT=mock` for local development and CI.
-- **Security hardening:** Generic `500` error responses, explicit CORS origin allowlist, rate limiting on `/api/auth/login`, `/api/auth/signup`, and `/api/bookings/public`, and configurable `TRUST_PROXY` so rate limiting behind nginx uses each client IP instead of one shared proxy IP.
+- **Email notifications (Nodemailer):** Booking, reschedule, and cancellation emails in `server/utils/email.js`, with `EMAIL_TRANSPORT=mock` for local development and CI.
+- **Security hardening:** Generic `500` error responses, explicit CORS origin allowlist, rate limiting on `/api/auth/login`, `/api/auth/signup`, `/api/bookings/public`, and `/api/bookings/manage`, and configurable `TRUST_PROXY` so rate limiting behind nginx uses each client IP instead of one shared proxy IP.
 
 ## Quick Start
 
@@ -103,7 +104,7 @@ flowchart LR
 | `MONGODB_URI` | MongoDB connection string | `mongodb://localhost:27017/bookflow` |
 | `JWT_SECRET` | Secret for signing JWT tokens | `change_this_to_a_random_secret` |
 | `JWT_EXPIRES_IN` | JWT expiration duration | `7d` |
-| `CLIENT_URL` | Base URL for Stripe redirect URLs | `http://localhost:5173` |
+| `CLIENT_URL` | Base URL for Stripe redirects and the booking links in emails | `http://localhost:5173` |
 | `CORS_ORIGINS` | Comma-separated allowed CORS origins | `http://localhost:5173,http://127.0.0.1:5173` |
 | `RATE_LIMIT_WINDOW_MS` | Rate limit window in milliseconds | `900000` |
 | `AUTH_RATE_LIMIT_MAX` | Max login/signup requests per window | `20` |
@@ -150,6 +151,7 @@ From `REPORT.md`:
   - `client/`: 4 vulnerabilities (2 moderate, 1 high, 1 critical) affecting `esbuild`, `vite` (breaking upgrade to `vite@8.4.6`), `react-router`, and `react-router-dom` (breaking upgrade to `react-router-dom@7.18.8`).
 - **Unverified external integrations:** Live Stripe API/CLI checkout, portal, and webhook flows and live SMTP delivery have not been tested against real credentials.
 - **Production deployment hardening:** TLS termination, blocking direct external access to port `5001` when running behind nginx, matching `TRUST_PROXY` to the real proxy hop count, JWT secret rotation, and multi-replica lock contention load testing have not been verified.
+- **Private booking links:** Anyone who has the link can change that booking. Links do not expire, but changes are refused once the booking starts. Bookings made before this feature have no link.
 - **Single-instance concurrency test:** `BookingLock` was verified against one local MongoDB instance (10 concurrent identical and 4 overlapping requests), not across multiple server replicas.
 
 ## Roadmap
