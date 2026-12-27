@@ -80,3 +80,29 @@ export function isPastBooking(dateStr, startTimeStr, timezone = 'UTC') {
   }
   return false;
 }
+
+function getOffsetMs(utcMs, timezone) {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: timezone,
+    hourCycle: 'h23',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).formatToParts(new Date(utcMs));
+  const get = (type) => Number(parts.find((p) => p.type === type).value);
+  return Date.UTC(get('year'), get('month') - 1, get('day'), get('hour'), get('minute')) - utcMs;
+}
+
+// Converts a business-local date and time to the matching UTC instant.
+export function zonedTimeToUtc(date, time, timezone = 'UTC') {
+  const local = Date.parse(`${date}T${time}:00Z`);
+  try {
+    // The second pass corrects the offset when daylight saving changes nearby.
+    const guess = local - getOffsetMs(local, timezone || 'UTC');
+    return new Date(local - getOffsetMs(guess, timezone || 'UTC'));
+  } catch {
+    return new Date(local);
+  }
+}

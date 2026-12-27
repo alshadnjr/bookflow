@@ -7,6 +7,7 @@ import authRoutes from './routes/auth.js';
 import serviceRoutes from './routes/services.js';
 import availabilityRoutes from './routes/availability.js';
 import bookingRoutes from './routes/bookings.js';
+import manageRoutes from './routes/manage.js';
 import billingRoutes, { handleWebhook } from './routes/billing.js';
 
 function getAllowedOrigins() {
@@ -79,6 +80,8 @@ export function createApp() {
   app.use('/api/availability', availabilityRoutes);
 
   app.use('/api/bookings/public', publicBookingLimiter);
+  app.use('/api/bookings/manage', publicBookingLimiter);
+  app.use('/api/bookings/manage/:token', manageRoutes);
   app.use('/api/bookings', bookingRoutes);
 
   app.use('/api/billing', billingRoutes);

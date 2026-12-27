@@ -2,6 +2,7 @@ import { Router } from 'express';
 import Stripe from 'stripe';
 import User from '../models/User.js';
 import { protect } from '../middleware/auth.js';
+import { getClientBaseUrl } from '../utils/clientUrl.js';
 
 const router = Router();
 let stripeClient = null;
@@ -15,26 +16,6 @@ function getStripeClient() {
 
 export function setStripeClient(customClient) {
   stripeClient = customClient;
-}
-
-export function getClientBaseUrl() {
-  const rawUrl = process.env.CLIENT_URL;
-  if (rawUrl) {
-    let parsed;
-    try {
-      parsed = new URL(rawUrl);
-    } catch {
-      throw new Error('CLIENT_URL must be a valid URL');
-    }
-    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
-      throw new Error('CLIENT_URL must use http or https protocol');
-    }
-    return rawUrl.replace(/\/+$/, '');
-  }
-  if (process.env.NODE_ENV === 'production') {
-    throw new Error('CLIENT_URL must be configured in production');
-  }
-  return 'http://localhost:5173';
 }
 
 router.post('/create-checkout-session', protect, async (req, res) => {

@@ -51,3 +51,41 @@ test('public visitor can complete a booking flow (email & Stripe mocked)', async
 
   await expect(page.getByRole('heading', { name: 'Booking confirmed!' })).toBeVisible();
 });
+
+test('customer can reschedule and then cancel from the private link', async ({ page }) => {
+  await page.goto('/book/demo-studio');
+  await page.getByRole('button', { name: /Quick Check-in/ }).click();
+  await page.locator('input[type="date"]').fill(getNextWeekday(3, 10));
+  await page.getByRole('button', { name: '09:00' }).click();
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await page.getByPlaceholder('Your name').fill('Link Visitor');
+  await page.getByPlaceholder('you@example.com').fill('link@example.com');
+  await page.getByPlaceholder('+1 (555) 000-0000').fill('+15559876543');
+  await page.getByRole('button', { name: 'Confirm booking' }).click();
+
+  await page.getByRole('link', { name: 'Reschedule or cancel' }).click();
+  await expect(page).toHaveURL(/\/manage\/[A-Za-z0-9_-]{43}$/);
+  await expect(page.getByText('09:00 - 09:30')).toBeVisible();
+
+  const download = page.waitForEvent('download');
+  await page.getByRole('link', { name: 'Add to calendar' }).click();
+  expect((await download).suggestedFilename()).toBe('booking.ics');
+
+  await page.getByRole('button', { name: 'Reschedule' }).click();
+  await page.getByLabel('New date').fill(getNextWeekday(4, 10));
+  await page.getByRole('button', { name: '15:00' }).click();
+  await page.getByRole('button', { name: 'Save new time' }).click();
+  await expect(page.getByText('Your booking has a new time.')).toBeVisible();
+  await page.reload();
+  await expect(page.getByText('15:00 - 15:30')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Cancel booking' }).click();
+  await page.getByRole('button', { name: 'Yes, cancel it' }).click();
+  await expect(page.getByText('This booking is cancelled.')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Book again' })).toBeVisible();
+});
+
+test('a wrong private link explains what to do', async ({ page }) => {
+  await page.goto(`/manage/${'A'.repeat(43)}`);
+  await expect(page.getByRole('heading', { name: 'Booking not found' })).toBeVisible();
+});
